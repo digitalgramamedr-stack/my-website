@@ -65,7 +65,11 @@ export default function FranchiseApplicationForm({
       setWhatsapp("");
       setLocationCity("");
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to submit application.";
+      const pgErr = err as { message?: string; details?: string; hint?: string } | null;
+      const message =
+        err instanceof Error
+          ? err.message
+          : pgErr?.message || "Failed to submit application.";
       setErrorMsg(`അപേക്ഷ സമർപ്പിക്കുന്നതിൽ പിശക്: ${message}`);
     } finally {
       setSubmitting(false);
