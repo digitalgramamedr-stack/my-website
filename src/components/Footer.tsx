@@ -41,28 +41,38 @@ export default function Footer() {
             </h4>
             <ul className="space-y-2 text-sm text-blue-100">
               <li>
-                <Link href="/" className="hover:text-emerald-300 transition">
-                  ഹോം &amp; സേവനങ്ങൾ (Services)
+                <Link href="/about" className="hover:text-emerald-300 transition">
+                  About Us (ഞങ്ങളെക്കുറിച്ച്)
+                </Link>
+              </li>
+              <li>
+                <Link href="/services" className="hover:text-emerald-300 transition">
+                  Services (സേവനങ്ങൾ)
                 </Link>
               </li>
               <li>
                 <Link href="/franchise" className="hover:text-emerald-300 transition">
-                  ഫ്രാഞ്ചൈസി തുടങ്ങാം (Franchise)
+                  Franchise Opportunities
                 </Link>
               </li>
               <li>
                 <Link href="/branches" className="hover:text-emerald-300 transition">
-                  ഞങ്ങളുടെ ശാഖകൾ (Branch Locator)
+                  Branch Locator (ശാഖകൾ)
                 </Link>
               </li>
               <li>
-                <Link href="/partner" className="hover:text-emerald-300 transition">
-                  Partner B2B Portal
+                <Link href="/customer-login" className="hover:text-emerald-300 transition">
+                  Customer Portal Login
                 </Link>
               </li>
               <li>
-                <Link href="/admin/franchise" className="hover:text-emerald-300 transition">
-                  HQ Admin Dashboard
+                <Link href="/login" className="hover:text-emerald-300 transition">
+                  Franchise / HQ Login
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-emerald-300 transition">
+                  Contact Us
                 </Link>
               </li>
             </ul>
@@ -102,9 +112,19 @@ export default function Footer() {
 
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-blue-200/75">
           <span>
-            &copy; {new Date().getFullYear()} Digital Gramam CSC &amp; DigiPrint (Edakkalathur HQ). All Rights Reserved.
+            &copy; {new Date().getFullYear()} DIGITAL GRAMAM PRIVATE LIMITED. All Rights Reserved.
           </span>
-          <span>Powered by Next.js App Router + Supabase B2B Network</span>
+          <div className="flex flex-wrap gap-4">
+            <Link href="/privacy-policy" className="hover:text-emerald-300">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-emerald-300">
+              Terms &amp; Conditions
+            </Link>
+            <Link href="/refund-policy" className="hover:text-emerald-300">
+              Refund Policy
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

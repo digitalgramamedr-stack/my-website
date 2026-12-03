@@ -6,22 +6,31 @@ import {
   normalizeRole,
 } from "@/lib/saas/rbac";
 
+function applySecurityHeaders(response: NextResponse): NextResponse {
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const isDashboardRoute = pathname.startsWith("/dashboard");
   const isPartnerRoute = pathname.startsWith("/partner");
   const isAdminRoute = pathname.startsWith("/admin");
+  const isPortalRoute = pathname.startsWith("/portal");
 
-  if (!isDashboardRoute && !isPartnerRoute && !isAdminRoute) {
-    return NextResponse.next();
+  if (!isDashboardRoute && !isPartnerRoute && !isAdminRoute && !isPortalRoute) {
+    return applySecurityHeaders(NextResponse.next());
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !key || !url.startsWith("http") || url.includes("your-project-id")) {
-    return NextResponse.next();
+    return applySecurityHeaders(NextResponse.next());
   }
 
   let response = NextResponse.next({
@@ -57,9 +66,9 @@ export async function middleware(request: NextRequest) {
 
   if (!user) {
     const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
+    loginUrl.pathname = isPortalRoute ? "/customer-login" : "/login";
     loginUrl.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(loginUrl);
+    return applySecurityHeaders(NextResponse.redirect(loginUrl));
   }
 
   const { data: profile } = await supabase
@@ -71,48 +80,66 @@ export async function middleware(request: NextRequest) {
   const rawRole = profile?.role ?? "customer";
   const saasRole = normalizeRole(rawRole);
 
-  // Protect /dashboard/* strictly with 5-role SaaS RBAC
-  if (isDashboardRoute) {
+  // Protect Customer Portal (/portal/*)
+  if (isPortalRoute) {
     if (!saasRole) {
       const loginUrl = request.nextUrl.clone();
-      loginUrl.pathname = "/login";
-      loginUrl.searchParams.set("error", "unauthorized_role");
-      return NextResponse.redirect(loginUrl);
+      loginUrl.pathname = "/customer-login";
+      return applySecurityHeaders(NextResponse.redirect(loginUrl));
+    }
+    return applySecurityHeaders(response);
+  }
+
+  // Protect /dashboard/* strictly with 8-role SaaS RBAC
+  if (isDashboardRoute) {
+    if (!saasRole || saasRole === "customer") {
+      const targetUrl = request.nextUrl.clone();
+      targetUrl.pathname = saasRole === "customer" ? "/portal" : "/login";
+      if (!saasRole) targetUrl.searchParams.set("error", "unauthorized_role");
+      return applySecurityHeaders(NextResponse.redirect(targetUrl));
     }
 
     if (!canAccessRoute(saasRole, pathname)) {
       const fallbackUrl = request.nextUrl.clone();
       fallbackUrl.pathname = getDefaultDashboardPath(saasRole);
       fallbackUrl.searchParams.set("denied", "1");
-      return NextResponse.redirect(fallbackUrl);
+      return applySecurityHeaders(NextResponse.redirect(fallbackUrl));
     }
   }
 
   // Legacy /admin/* route guard
-  if (isAdminRoute && saasRole !== "super_admin") {
+  if (isAdminRoute && saasRole !== "super_admin" && saasRole !== "ho_admin") {
     const unauthorizedUrl = request.nextUrl.clone();
     unauthorizedUrl.pathname = "/login";
     unauthorizedUrl.searchParams.set("error", "admin_only");
-    return NextResponse.redirect(unauthorizedUrl);
+    return applySecurityHeaders(NextResponse.redirect(unauthorizedUrl));
   }
 
   // Legacy /partner/* route guard
   if (
     isPartnerRoute &&
     saasRole !== "franchise_owner" &&
-    saasRole !== "center_staff" &&
+    saasRole !== "franchise_manager" &&
+    saasRole !== "franchise_staff" &&
     saasRole !== "super_admin" &&
+    saasRole !== "ho_admin" &&
     saasRole !== "ho_staff"
   ) {
     const unauthorizedUrl = request.nextUrl.clone();
     unauthorizedUrl.pathname = "/login";
     unauthorizedUrl.searchParams.set("error", "partner_only");
-    return NextResponse.redirect(unauthorizedUrl);
+    return applySecurityHeaders(NextResponse.redirect(unauthorizedUrl));
   }
 
-  return response;
+  return applySecurityHeaders(response);
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/partner/:path*", "/admin/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/partner/:path*",
+    "/admin/:path*",
+    "/portal/:path*",
+    "/api/v1/:path*",
+  ],
 };

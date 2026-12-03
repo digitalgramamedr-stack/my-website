@@ -4,13 +4,13 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { normalizeRole } from "@/lib/saas/rbac";
-import type { Center, SaaSProfile, SaaSRole } from "@/types/saas";
+import type { CanonicalRole, Center, SaaSProfile } from "@/types/saas";
 
 interface SaaSAuthContextValue {
   userId: string | null;
   email: string | null;
   profile: SaaSProfile | null;
-  role: SaaSRole | null;
+  role: CanonicalRole | null;
   center: Center | null;
   loading: boolean;
   refreshAuth: () => Promise<void>;
@@ -33,7 +33,7 @@ export function SaaSAuthProvider({ children }: { children: React.ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [profile, setProfile] = useState<SaaSProfile | null>(null);
-  const [role, setRole] = useState<SaaSRole | null>(null);
+  const [role, setRole] = useState<CanonicalRole | null>(null);
   const [center, setCenter] = useState<Center | null>(null);
   const [loading, setLoading] = useState(true);
 

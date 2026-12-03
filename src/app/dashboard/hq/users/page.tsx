@@ -5,7 +5,7 @@ import { UserCog, CheckCircle2, AlertCircle, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { SAAS_ROLES, ROLE_META } from "@/lib/saas/rbac";
 import { logAuditAction } from "@/lib/saas/audit";
-import type { Center, SaaSProfile, SaaSRole } from "@/types/saas";
+import type { CanonicalRole, Center, SaaSProfile } from "@/types/saas";
 
 export default function HQUsersRoleManagementPage() {
   const [users, setUsers] = useState<SaaSProfile[]>([]);
@@ -176,7 +176,7 @@ export default function HQUsersRoleManagementPage() {
                         }
                         className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold bg-white"
                       >
-                        {SAAS_ROLES.map((r: SaaSRole) => (
+                        {SAAS_ROLES.map((r: CanonicalRole) => (
                           <option key={r} value={r}>
                             {ROLE_META[r].labelEn} ({r})
                           </option>

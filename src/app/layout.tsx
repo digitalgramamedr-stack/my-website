@@ -3,6 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import LayoutChrome from "@/components/LayoutChrome";
 import AIChatbot from "@/components/AIChatbot";
+import { LanguageProvider } from "@/components/i18n/LanguageProvider";
 
 export const metadata: Metadata = {
   title: "ഡിജിറ്റൽ ഗ്രാമം CSC (Digital Gramam) | Citizen Services, Franchise & B2B Partner Network",
@@ -30,7 +31,9 @@ export default function RootLayout({
         />
       </head>
       <body className="font-sans min-h-screen flex flex-col">
-        <LayoutChrome>{children}</LayoutChrome>
+        <LanguageProvider>
+          <LayoutChrome>{children}</LayoutChrome>
+        </LanguageProvider>
 
         {/* Built-in 3D AI Mascot Chatbot (disabled only if Botpress scripts are explicitly set) */}
         {!botpressInjectUrl && <AIChatbot />}

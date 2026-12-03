@@ -44,3 +44,5 @@ export async function createServerSupabaseClient(): Promise<SupabaseClient | nul
     }
   );
 }
+
+export const createClient = createServerSupabaseClient;

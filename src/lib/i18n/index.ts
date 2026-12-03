@@ -1,0 +1,68 @@
+// Bilingual English & Malayalam Dictionary for DIGITAL GRAMAM SaaS Platform
+
+export type AppLanguage = "en" | "ml";
+
+export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
+  en: {
+    brand: "DIGITAL GRAMAM",
+    onlineServices: "Online Services",
+    panServices: "UTI PAN Services",
+    tokenQueue: "Token Queue & TV",
+    payments: "Payments & Receipts",
+    commissions: "Commissions",
+    settlements: "Settlements",
+    accounting: "Accounting & P/L",
+    inventory: "Inventory & Orders",
+    supportTickets: "Support Desk",
+    reports: "Reports & Analytics",
+    customerPortal: "Customer Portal",
+    quickActions: "Quick Actions",
+    addCustomer: "Add Customer",
+    generateToken: "Generate Token",
+    newPan: "New PAN App",
+    newService: "New Service",
+    collectPayment: "Collect Payment",
+    addExpense: "Add Expense",
+    today: "Today",
+    yesterday: "Yesterday",
+    thisWeek: "This Week",
+    thisMonth: "This Month",
+    lastMonth: "Last Month",
+    customRange: "Custom Range",
+    officialFeeNote: "Official Govt / UTIITSL Fee (Pass-Through — Not DIGITAL GRAMAM Revenue)",
+    serviceChargeNote: "DIGITAL GRAMAM Service Charge (Commissionable Revenue)",
+  },
+  ml: {
+    brand: "ഡിജിറ്റൽ ഗ്രാമം",
+    onlineServices: "ഓൺലൈൻ സർവീസുകൾ",
+    panServices: "യു.ടി.ഐ പാൻ സേവനങ്ങൾ",
+    tokenQueue: "ടോക്കൺ ക്യൂ & ടി.വി",
+    payments: "പേയ്മെന്റ് & രസീതുകൾ",
+    commissions: "കമ്മീഷൻ കണക്കുകൾ",
+    settlements: "സെറ്റിൽമെന്റ്",
+    accounting: "അക്കൗണ്ട്സ് & ലാഭനഷ്ടം",
+    inventory: "ഇൻവെന്ററി & ഓർഡറുകൾ",
+    supportTickets: "സപ്പോർട്ട് ടിക്കറ്റുകൾ",
+    reports: "റിപ്പോർട്ടുകൾ",
+    customerPortal: "കസ്റ്റമർ പോർട്ടൽ",
+    quickActions: "വേഗത്തിലുള്ള പ്രവർത്തനങ്ങൾ",
+    addCustomer: "പുതിയ കസ്റ്റമർ",
+    generateToken: "ടോക്കൺ എടുക്കുക",
+    newPan: "പുതിയ പാൻ അപേക്ഷ",
+    newService: "പുതിയ സേവനം",
+    collectPayment: "പേയ്മെന്റ് സ്വീകരിക്കുക",
+    addExpense: "ചെലവ് രേഖപ്പെടുത്തുക",
+    today: "ഇന്ന്",
+    yesterday: "ഇന്നലെ",
+    thisWeek: "ഈ ആഴ്ച",
+    thisMonth: "ഈ മാസം",
+    lastMonth: "കഴിഞ്ഞ മാസം",
+    customRange: "തീയതി തിരഞ്ഞെടുക്കുക",
+    officialFeeNote: "ഔദ്യോഗിക ഗവൺമെന്റ് / UTIITSL ഫീസ് (കമ്പനി വരുമാനമല്ല)",
+    serviceChargeNote: "ഡിജിറ്റൽ ഗ്രാമം സർവീസ് ചാർജ് (കമ്മീഷൻ കണക്കാക്കുന്ന തുക)",
+  },
+};
+
+export function translate(lang: AppLanguage, key: string): string {
+  return TRANSLATIONS[lang]?.[key] || TRANSLATIONS.en[key] || key;
+}

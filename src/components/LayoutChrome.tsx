@@ -11,9 +11,10 @@ export default function LayoutChrome({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isSaaSDashboard = pathname.startsWith("/dashboard");
+  const isFullscreenApp =
+    pathname.startsWith("/dashboard") || pathname.startsWith("/display");
 
-  if (isSaaSDashboard) {
+  if (isFullscreenApp) {
     return <>{children}</>;
   }
 

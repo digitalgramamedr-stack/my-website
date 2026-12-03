@@ -27,10 +27,18 @@ import type {
 } from "@/types/saas";
 
 const STATUS_COLUMNS: { key: ServiceAppStatus; labelMl: string; color: string }[] = [
-  { key: "Received", labelMl: "ലഭിച്ചു (Received)", color: "bg-slate-100 text-slate-800 border-slate-300" },
+  { key: "New", labelMl: "പുതിയത് (New)", color: "bg-slate-100 text-slate-800 border-slate-300" },
+  { key: "Documents Pending", labelMl: "രേഖകൾ ബാക്കി (Docs Pending)", color: "bg-orange-50 text-orange-900 border-orange-300" },
+  { key: "Ready for Submission", labelMl: "സമർപ്പിക്കാൻ തയ്യാർ (Ready)", color: "bg-cyan-50 text-cyan-900 border-cyan-300" },
+  { key: "Submitted", labelMl: "സമർപ്പിച്ചു (Submitted)", color: "bg-indigo-50 text-indigo-900 border-indigo-300" },
   { key: "Processing", labelMl: "നടപടിയിൽ (Processing)", color: "bg-amber-50 text-amber-900 border-amber-300" },
-  { key: "Completed", labelMl: "പൂർത്തിയായി (Completed)", color: "bg-blue-50 text-[#003da5] border-blue-300" },
-  { key: "Delivered", labelMl: "നൽകി (Delivered)", color: "bg-emerald-50 text-emerald-900 border-emerald-300" },
+  { key: "On Hold", labelMl: "ഹോൾഡ് (On Hold)", color: "bg-yellow-50 text-yellow-900 border-yellow-300" },
+  { key: "Approved", labelMl: "അംഗീകരിച്ചു (Approved)", color: "bg-blue-50 text-[#003da5] border-blue-300" },
+  { key: "Completed", labelMl: "പൂർത്തിയായി (Completed)", color: "bg-emerald-50 text-emerald-900 border-emerald-300" },
+  { key: "Rejected", labelMl: "നിരസിച്ചു (Rejected)", color: "bg-red-50 text-red-900 border-red-300" },
+  { key: "Cancelled", labelMl: "റദ്ദാക്കി (Cancelled)", color: "bg-slate-200 text-slate-700 border-slate-300" },
+  { key: "Received", labelMl: "ലഭിച്ചു (Legacy Received)", color: "bg-slate-100 text-slate-700 border-slate-200" },
+  { key: "Delivered", labelMl: "നൽകി (Legacy Delivered)", color: "bg-teal-50 text-teal-900 border-teal-200" },
 ];
 
 export default function CenterApplicationsPage() {

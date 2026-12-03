@@ -13,6 +13,10 @@ import {
   Plus,
   Building2,
   Globe,
+  Ticket,
+  Receipt,
+  TrendingDown,
+  Percent,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useSaaSAuth } from "@/components/dashboard/SaaSAuthProvider";
@@ -152,6 +156,36 @@ export default function CenterOverviewPage() {
           <code>center_id</code>.
         </div>
       )}
+
+      {/* Franchise Quick Actions Bar (Section 6 Specification) */}
+      <div className="bg-white rounded-2xl p-4 border border-blue-900/10 shadow-xs space-y-2.5">
+        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+          Quick Counter Actions • വേഗത്തിലുള്ള പ്രവർത്തനങ്ങൾ
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {[
+            { href: "/dashboard/center/customers", label: "+ Add Customer", icon: Users, cls: "bg-blue-50 text-[#003da5] border-blue-200" },
+            { href: "/dashboard/center/tokens", label: "Generate Token", icon: Ticket, cls: "bg-amber-50 text-amber-900 border-amber-300" },
+            { href: "/dashboard/center/pan/new", label: "+ New PAN App", icon: CreditCard, cls: "bg-emerald-50 text-emerald-900 border-emerald-300" },
+            { href: "/dashboard/center/applications", label: "+ New Service", icon: FileSpreadsheet, cls: "bg-indigo-50 text-indigo-900 border-indigo-200" },
+            { href: "/dashboard/center/payments", label: "Collect Payment / Receipt", icon: Receipt, cls: "bg-teal-50 text-teal-900 border-teal-200" },
+            { href: "/dashboard/accounts", label: "+ Add Expense", icon: TrendingDown, cls: "bg-rose-50 text-rose-800 border-rose-200" },
+            { href: "/dashboard/center/commissions", label: "My Commissions", icon: Percent, cls: "bg-purple-50 text-purple-900 border-purple-200" },
+          ].map((act) => {
+            const Icon = act.icon;
+            return (
+              <Link
+                key={act.href}
+                href={act.href}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-extrabold hover:shadow-xs transition ${act.cls}`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{act.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
