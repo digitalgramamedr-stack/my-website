@@ -96,8 +96,9 @@ export function canAccessRoute(role: SaaSRole | null, pathname: string): boolean
     return role === "franchise_owner" || role === "ho_staff";
   }
 
-  // Center Portals, CRM & Online Service Applications
+  // Center Online Services, Portals, CRM & Service Applications
   if (
+    pathname.startsWith("/dashboard/center/online-services") ||
     pathname.startsWith("/dashboard/center/portals") ||
     pathname.startsWith("/dashboard/center/customers") ||
     pathname.startsWith("/dashboard/center/applications")

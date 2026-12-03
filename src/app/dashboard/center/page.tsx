@@ -12,6 +12,7 @@ import {
   MessageCircle,
   Plus,
   Building2,
+  Globe,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useSaaSAuth } from "@/components/dashboard/SaaSAuthProvider";
@@ -130,6 +131,12 @@ export default function CenterOverviewPage() {
               ))}
             </select>
           )}
+          <Link
+            href="/dashboard/center/online-services"
+            className="px-4 py-2.5 rounded-xl bg-white border-2 border-[#003da5] text-[#003da5] text-xs font-extrabold inline-flex items-center gap-1.5 hover:bg-blue-50 transition"
+          >
+            <Globe className="w-4 h-4" /> Online Services
+          </Link>
           <Link
             href="/dashboard/center/applications"
             className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#003da5] to-[#009e49] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow"

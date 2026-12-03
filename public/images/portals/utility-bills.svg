@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="50%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <circle cx="670" cy="370" r="190" fill="rgba(255,255,255,0.08)"/>
+  <circle cx="100" cy="60" r="140" fill="rgba(255,255,255,0.08)"/>
+
+  <!-- Left Title Block -->
+  <rect x="48" y="64" width="215" height="32" rx="16" fill="rgba(255,255,255,0.2)"/>
+  <text x="155" y="85" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#ffffff" letter-spacing="1.1">INSTANT BILL PAYMENTS</text>
+  <text x="48" y="164" font-family="Segoe UI, Arial, sans-serif" font-size="48" font-weight="800" fill="#ffffff">Utility Bills</text>
+  <text x="48" y="212" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#fef3c7">KSEB • KWA Water • LPG • BSNL</text>
+  <text x="48" y="246" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="500" fill="rgba(255,255,255,0.9)">Quick Pay • Gas Booking • Broadband</text>
+
+  <rect x="48" y="295" width="248" height="44" rx="12" fill="#ffffff"/>
+  <text x="172" y="323" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="800" fill="#c2410c">FAST COUNTER BILLING</text>
+
+  <!-- Right 3 Utility Icon Cards -->
+  <g transform="translate(465, 72)">
+    <!-- Electricity -->
+    <rect x="0" y="0" width="136" height="142" rx="22" fill="rgba(255,255,255,0.2)" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+    <polygon points="78,24 44,78 68,78 58,120 96,64 72,64" fill="#fde047"/>
+    <text x="68" y="132" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#ffffff">KSEB</text>
+
+    <!-- Water -->
+    <rect x="154" y="0" width="136" height="142" rx="22" fill="rgba(255,255,255,0.2)" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+    <path d="M222 26 C222 26 190 66 190 88 C190 105 204 118 222 118 C240 118 254 105 254 88 C254 66 222 26 222 26 Z" fill="#7dd3fc"/>
+    <text x="222" y="132" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#ffffff">KWA WATER</text>
+
+    <!-- LPG & Telecom -->
+    <rect x="0" y="160" width="290" height="136" rx="22" fill="rgba(15,23,42,0.28)" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+    <!-- Gas cylinder icon -->
+    <rect x="38" y="196" width="44" height="68" rx="14" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
+    <rect x="48" y="182" width="24" height="14" rx="4" fill="#fca5a5"/>
+    <text x="108" y="218" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#ffffff">LPG &amp; BSNL</text>
+    <text x="108" y="244" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#fde68a">Indane • HP • Bharatgas</text>
+    <text x="108" y="266" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#e0f2fe">BSNL Fiber &amp; Landline Pay</text>
+  </g>
+</svg>

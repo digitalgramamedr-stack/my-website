@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="55%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#grid)"/>
+  <circle cx="690" cy="80" r="170" fill="rgba(255,255,255,0.06)"/>
+  <circle cx="120" cy="400" r="140" fill="rgba(253,224,71,0.07)"/>
+
+  <!-- Left Title Block -->
+  <rect x="48" y="64" width="188" height="32" rx="16" fill="rgba(255,255,255,0.16)"/>
+  <text x="142" y="85" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#d1fae5" letter-spacing="1.2">GOVT OF KERALA</text>
+  <text x="48" y="164" font-family="Segoe UI, Arial, sans-serif" font-size="48" font-weight="800" fill="#ffffff">Revenue &amp; ReLIS</text>
+  <text x="48" y="212" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#a7f3d0">Land Tax • Pokkuvaravu • Form 5/6/7</text>
+  <text x="48" y="246" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="500" fill="rgba(255,255,255,0.85)">PEARL EC • e-Rekha Survey • Ente Bhoomi</text>
+
+  <rect x="48" y="295" width="248" height="44" rx="12" fill="url(#gold)"/>
+  <text x="172" y="323" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="800" fill="#064e3b">OFFICIAL LAND RECORDS</text>
+
+  <!-- Right Illustrated Land Map & Tax Receipt Card -->
+  <g transform="translate(475, 65)">
+    <rect x="0" y="0" width="275" height="320" rx="24" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+    <!-- Survey Parcel Grid -->
+    <rect x="22" y="24" width="231" height="165" rx="14" fill="#ecfdf5"/>
+    <path d="M22 85 L253 85 M22 140 L253 140 M105 24 L105 189 M180 24 L180 189" stroke="#6ee7b7" stroke-width="2"/>
+    <polygon points="105,85 180,85 180,140 105,140" fill="#10b981" fill-opacity="0.35" stroke="#059669" stroke-width="2.5"/>
+    <!-- Map Pin -->
+    <circle cx="142" cy="100" r="18" fill="#047857"/>
+    <circle cx="142" cy="100" r="7" fill="#fde047"/>
+    <path d="M130 112 L142 132 L154 112 Z" fill="#047857"/>
+    <!-- Verified Receipt Lines -->
+    <rect x="24" y="212" width="140" height="14" rx="7" fill="#ffffff" fill-opacity="0.9"/>
+    <rect x="24" y="238" width="190" height="10" rx="5" fill="#d1fae5" fill-opacity="0.75"/>
+    <rect x="24" y="260" width="155" height="10" rx="5" fill="#d1fae5" fill-opacity="0.6"/>
+    <!-- Golden Seal -->
+    <circle cx="222" cy="255" r="28" fill="url(#gold)"/>
+    <path d="M210 255 L218 263 L235 246" fill="none" stroke="#064e3b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

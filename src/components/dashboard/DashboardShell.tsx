@@ -11,7 +11,6 @@ import {
   Users,
   FileSpreadsheet,
   Wallet,
-  CreditCard,
   Menu,
   X,
   LogOut,
@@ -19,6 +18,7 @@ import {
   UserCog,
   Lock,
   Sparkles,
+  Globe,
 } from "lucide-react";
 import { useSaaSAuth } from "@/components/dashboard/SaaSAuthProvider";
 import { canAccessRoute, getDefaultDashboardPath, ROLE_META } from "@/lib/saas/rbac";
@@ -102,10 +102,10 @@ const DASHBOARD_NAV_ITEMS: NavItem[] = [
     section: "Franchise Center",
   },
   {
-    href: "/dashboard/center/portals",
-    labelEn: "Govt & Utility Portals",
-    labelMl: "പോർട്ടലുകൾ & ബിൽ അടവ്",
-    icon: CreditCard,
+    href: "/dashboard/center/online-services",
+    labelEn: "Online Services",
+    labelMl: "ഓൺലൈൻ സർവീസുകൾ & പോർട്ടലുകൾ",
+    icon: Globe,
     roles: ["super_admin", "ho_staff", "franchise_owner", "center_staff"],
     section: "Franchise Center",
   },
