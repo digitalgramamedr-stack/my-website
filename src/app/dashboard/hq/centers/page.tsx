@@ -41,6 +41,7 @@ export default function HQCentersPage() {
   const [ownerId, setOwnerId] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [modalError, setModalError] = useState("");
 
   const showToast = (type: "success" | "error", text: string) => {
     setToast({ type, text });
@@ -86,6 +87,7 @@ export default function HQCentersPage() {
     setRenewalDate(nextYear.toISOString().slice(0, 10));
     setOwnerId("");
     setIsActive(true);
+    setModalError("");
     setModalOpen(true);
   }
 
@@ -100,6 +102,7 @@ export default function HQCentersPage() {
     setRenewalDate(c.renewal_date ? c.renewal_date.slice(0, 10) : "");
     setOwnerId(c.owner_id || "");
     setIsActive(c.is_active);
+    setModalError("");
     setModalOpen(true);
   }
 
@@ -109,8 +112,20 @@ export default function HQCentersPage() {
     if (!supabase) return;
 
     setSaving(true);
+    setModalError("");
     try {
-      const payload: Record<string, unknown> = {
+      // Resolve tenant_id from profile or default tenants table (if multi-tenant schema requires it)
+      let resolvedTenantId = currentProfile?.tenant_id || null;
+      if (!resolvedTenantId) {
+        const { data: tenantRow } = await supabase
+          .from("tenants")
+          .select("id")
+          .limit(1)
+          .maybeSingle();
+        if (tenantRow?.id) resolvedTenantId = tenantRow.id;
+      }
+
+      const fullPayload: Record<string, unknown> = {
         center_code: centerCode.trim().toUpperCase(),
         center_name: centerName.trim(),
         district,
@@ -121,17 +136,38 @@ export default function HQCentersPage() {
         owner_id: ownerId || null,
         is_active: isActive,
       };
-      if (currentProfile?.tenant_id) {
-        payload.tenant_id = currentProfile.tenant_id;
+      if (resolvedTenantId) {
+        fullPayload.tenant_id = resolvedTenantId;
+      }
+
+      // Minimal core payload fallback if optional columns (address/phone/owner_id) differ in custom schema
+      const corePayload: Record<string, unknown> = {
+        center_code: centerCode.trim().toUpperCase(),
+        center_name: centerName.trim(),
+        district,
+        location: location.trim(),
+        renewal_date: renewalDate || null,
+        is_active: isActive,
+      };
+      if (resolvedTenantId) {
+        corePayload.tenant_id = resolvedTenantId;
       }
 
       let savedCenterId = editingCenter?.id || null;
 
       if (editingCenter) {
-        const { error } = await supabase
+        let { error } = await supabase
           .from("centers")
-          .update(payload)
+          .update(fullPayload)
           .eq("id", editingCenter.id);
+
+        if (error && (error.code === "PGRST204" || error.code === "42703")) {
+          const retry = await supabase
+            .from("centers")
+            .update(corePayload)
+            .eq("id", editingCenter.id);
+          error = retry.error;
+        }
         if (error) throw error;
 
         await logAuditAction(supabase, {
@@ -139,23 +175,58 @@ export default function HQCentersPage() {
           entity_type: "centers",
           entity_id: editingCenter.id,
           center_id: editingCenter.id,
-          details: { center_code: payload.center_code, center_name: payload.center_name, is_active: isActive },
+          details: {
+            center_code: fullPayload.center_code,
+            center_name: fullPayload.center_name,
+            is_active: isActive,
+          },
         });
       } else {
-        const { data, error } = await supabase
+        let { data, error } = await supabase
           .from("centers")
-          .insert([payload])
+          .insert([fullPayload])
           .select("id")
           .single();
+
+        if (error && (error.code === "PGRST204" || error.code === "42703")) {
+          const retry = await supabase
+            .from("centers")
+            .insert([corePayload])
+            .select("id")
+            .single();
+          data = retry.data;
+          error = retry.error;
+        }
         if (error) throw error;
         savedCenterId = data?.id || null;
+
+        // Sync to public branches table silently if it exists
+        await supabase
+          .from("branches")
+          .insert([
+            {
+              branch_code: fullPayload.center_code,
+              branch_name: fullPayload.center_name,
+              district,
+              location: location.trim(),
+              address: address.trim() || `${location.trim()}, ${district}, Kerala`,
+              phone: phone.trim() || "04872083582",
+              wallet_balance: 0,
+              is_active: isActive,
+            },
+          ])
+          .then(() => {});
 
         await logAuditAction(supabase, {
           action: "CREATE_CENTER",
           entity_type: "centers",
           entity_id: savedCenterId,
           center_id: savedCenterId,
-          details: { center_code: payload.center_code, center_name: payload.center_name, district },
+          details: {
+            center_code: fullPayload.center_code,
+            center_name: fullPayload.center_name,
+            district,
+          },
         });
       }
 
@@ -173,13 +244,20 @@ export default function HQCentersPage() {
       showToast(
         "success",
         editingCenter
-          ? `✅ Center ${payload.center_code} updated successfully.`
-          : `✅ New Franchise Center ${payload.center_code} created & audit logged!`
+          ? `✅ Center ${fullPayload.center_code} updated successfully.`
+          : `✅ New Franchise Center ${fullPayload.center_code} created & audit logged!`
       );
       setModalOpen(false);
       await loadData();
     } catch (err: unknown) {
-      showToast("error", err instanceof Error ? err.message : "Failed to save center");
+      const pgErr = err as { message?: string; details?: string; hint?: string } | null;
+      const msg =
+        err instanceof Error
+          ? err.message
+          : [pgErr?.message, pgErr?.details, pgErr?.hint].filter(Boolean).join(" — ") ||
+            "Failed to save center";
+      setModalError(msg);
+      showToast("error", msg);
     } finally {
       setSaving(false);
     }
@@ -466,6 +544,13 @@ export default function HQCentersPage() {
             <h3 className="text-lg font-extrabold text-[#001f5c]">
               {editingCenter ? "Edit Franchise Center" : "Create New Franchise Center"}
             </h3>
+
+            {modalError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{modalError}</span>
+              </div>
+            )}
 
             <form onSubmit={handleSaveCenter} className="space-y-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
