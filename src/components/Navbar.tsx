@@ -15,6 +15,7 @@ import {
   LogIn,
   LogOut,
   Sparkles,
+  Globe,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { HQ_INFO } from "@/lib/constants";
@@ -173,13 +174,26 @@ export default function Navbar() {
             })}
 
             {userInfo?.role && (
-              <Link
-                href={getDefaultDashboardPath(userInfo.role)}
-                className="px-3.5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm"
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>SaaS Dashboard</span>
-              </Link>
+              <>
+                <Link
+                  href="/dashboard/center/online-services"
+                  className={`px-3.5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
+                    pathname.startsWith("/dashboard/center/online-services")
+                      ? "bg-[#003da5] text-white"
+                      : "bg-blue-50 text-[#003da5] border border-blue-200 hover:bg-[#003da5] hover:text-white"
+                  }`}
+                >
+                  <Globe className="w-4 h-4" />
+                  <span>Online Services</span>
+                </Link>
+                <Link
+                  href={getDefaultDashboardPath(userInfo.role)}
+                  className="px-3.5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm"
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  <span>Dashboard</span>
+                </Link>
+              </>
             )}
 
             {userInfo?.role === "super_admin" && (
@@ -253,12 +267,21 @@ export default function Navbar() {
             ))}
 
             <Link
-              href="/partner"
+              href="/dashboard/center/online-services"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-2 px-4 py-3 rounded-xl font-bold bg-blue-50 text-[#003da5]"
+            >
+              <Globe className="w-4 h-4" />
+              <span>Online Services (ഓൺലൈൻ സർവീസുകൾ)</span>
+            </Link>
+
+            <Link
+              href={userInfo?.role ? getDefaultDashboardPath(userInfo.role) : "/dashboard/center"}
               onClick={() => setMobileOpen(false)}
               className="flex items-center gap-2 px-4 py-3 rounded-xl font-bold bg-emerald-50 text-emerald-800"
             >
               <Building2 className="w-4 h-4" />
-              <span>Franchise Partner Dashboard (/partner)</span>
+              <span>Franchise Center Dashboard</span>
             </Link>
 
             <Link

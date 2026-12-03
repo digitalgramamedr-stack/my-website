@@ -379,6 +379,91 @@ export default function DashboardShell({
           </div>
         </header>
 
+        {/* Visible Horizontal Franchise Quick Tabs (Always visible on Desktop & Mobile!) */}
+        {(pathname.startsWith("/dashboard/center") ||
+          role === "franchise_owner" ||
+          role === "center_staff") && (
+          <div className="bg-white border-b border-blue-900/10 px-4 sm:px-6 py-2.5 print:hidden">
+            <div className="max-w-[1440px] mx-auto flex items-center gap-2 overflow-x-auto">
+              {[
+                {
+                  href: "/dashboard/center",
+                  label: "Dashboard",
+                  icon: Sparkles,
+                  roles: ["super_admin", "ho_staff", "franchise_owner"] as SaaSRole[],
+                },
+                {
+                  href: "/dashboard/center/online-services",
+                  label: "Online Services",
+                  icon: Globe,
+                  highlight: true,
+                  roles: [
+                    "super_admin",
+                    "ho_staff",
+                    "franchise_owner",
+                    "center_staff",
+                  ] as SaaSRole[],
+                },
+                {
+                  href: "/dashboard/center/wallet",
+                  label: "Wallet (UPI)",
+                  icon: Wallet,
+                  roles: ["super_admin", "ho_staff", "franchise_owner"] as SaaSRole[],
+                },
+                {
+                  href: "/dashboard/center/applications",
+                  label: "Applications",
+                  icon: FileSpreadsheet,
+                  roles: [
+                    "super_admin",
+                    "ho_staff",
+                    "franchise_owner",
+                    "center_staff",
+                  ] as SaaSRole[],
+                },
+                {
+                  href: "/dashboard/center/customers",
+                  label: "Customers",
+                  icon: Users,
+                  roles: [
+                    "super_admin",
+                    "ho_staff",
+                    "franchise_owner",
+                    "center_staff",
+                  ] as SaaSRole[],
+                },
+                {
+                  href: "/dashboard/accounts",
+                  label: "Accounts & P/L",
+                  icon: Wallet,
+                  roles: ["super_admin", "franchise_owner", "accountant"] as SaaSRole[],
+                },
+              ]
+                .filter((t) => t.roles.includes(role))
+                .map((tab) => {
+                  const Icon = tab.icon;
+                  const active = pathname === tab.href;
+                  return (
+                    <Link
+                      key={tab.href}
+                      href={tab.href}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
+                        active
+                          ? "bg-gradient-to-r from-[#003da5] to-[#009e49] text-white shadow-sm"
+                          : tab.highlight
+                          ? "bg-emerald-50 text-emerald-900 border border-emerald-400 hover:bg-[#009e49] hover:text-white"
+                          : "bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-[#003da5]"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{tab.label}</span>
+                    </Link>
+                  );
+                })}
+            </div>
+          </div>
+        )}
+
         {/* Guarded Page Content */}
         <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
           {allowed ? (

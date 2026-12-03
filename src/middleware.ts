@@ -100,6 +100,7 @@ export async function middleware(request: NextRequest) {
   if (
     isPartnerRoute &&
     saasRole !== "franchise_owner" &&
+    saasRole !== "center_staff" &&
     saasRole !== "super_admin" &&
     saasRole !== "ho_staff"
   ) {

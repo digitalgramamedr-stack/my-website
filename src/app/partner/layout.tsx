@@ -2,10 +2,11 @@ import React from "react";
 import Link from "next/link";
 import {
   LayoutDashboard,
+  Globe,
+  Wallet,
   PlusCircle,
   PackageSearch,
   FolderOpen,
-  CreditCard,
 } from "lucide-react";
 
 export const metadata = {
@@ -19,6 +20,13 @@ export default function PartnerLayout({
 }) {
   const tabs = [
     { href: "/partner", label: "Overview & Wallet", icon: LayoutDashboard },
+    {
+      href: "/partner/online-services",
+      label: "Online Services",
+      icon: Globe,
+      highlight: true,
+    },
+    { href: "/dashboard/center/wallet", label: "UPI Wallet & PAN", icon: Wallet },
     { href: "/partner/orders/new", label: "New B2B Order", icon: PlusCircle },
     { href: "/partner/orders", label: "Order Tracking", icon: PackageSearch },
     { href: "/partner/resources", label: "Resource Vault", icon: FolderOpen },
@@ -37,6 +45,12 @@ export default function PartnerLayout({
                 Digital Gramam Franchise Partner Portal
               </h1>
             </div>
+            <Link
+              href="/dashboard/center"
+              className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white text-white hover:text-[#001f5c] text-xs font-extrabold transition"
+            >
+              Full Center Dashboard →
+            </Link>
           </div>
 
           <nav className="flex gap-2 overflow-x-auto pb-1">
@@ -46,7 +60,11 @@ export default function PartnerLayout({
                 <Link
                   key={tab.href}
                   href={tab.href}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/15 hover:bg-white text-white hover:text-[#001f5c] text-xs font-extrabold whitespace-nowrap transition"
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
+                    tab.highlight
+                      ? "bg-amber-400 text-[#001f5c] hover:bg-amber-300 shadow-sm"
+                      : "bg-white/15 hover:bg-white text-white hover:text-[#001f5c]"
+                  }`}
                 >
                   <Icon className="w-4 h-4" />
                   <span>{tab.label}</span>

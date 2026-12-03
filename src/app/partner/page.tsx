@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { HQ_INFO } from "@/lib/constants";
+import PortalLauncherGrid from "@/components/dashboard/PortalLauncherGrid";
 import type { B2BOrder, Branch, WalletTransaction } from "@/types/database";
 
 export default function PartnerOverviewPage() {
@@ -170,25 +171,31 @@ export default function PartnerOverviewPage() {
 
   if (notice && !branch) {
     return (
-      <div className="bg-amber-50 border border-amber-300 rounded-2xl p-6 text-amber-950 space-y-3">
-        <div className="flex items-center gap-2 font-extrabold">
-          <AlertCircle className="w-5 h-5 text-amber-600" />
-          <span>Partner Portal Notice</span>
+      <div className="space-y-6">
+        <div className="bg-amber-50 border border-amber-300 rounded-2xl p-6 text-amber-950 space-y-3">
+          <div className="flex items-center gap-2 font-extrabold">
+            <AlertCircle className="w-5 h-5 text-amber-600" />
+            <span>Partner Portal Notice</span>
+          </div>
+          <p className="text-sm">{notice}</p>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/dashboard/center"
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#003da5] to-[#009e49] text-white text-xs font-extrabold"
+            >
+              Open Franchise Center Dashboard →
+            </Link>
+            <Link
+              href="/partner/online-services"
+              className="px-4 py-2 rounded-xl bg-amber-400 text-[#001f5c] text-xs font-extrabold"
+            >
+              Open Online Services (32 Portals)
+            </Link>
+          </div>
         </div>
-        <p className="text-sm">{notice}</p>
-        <div className="flex gap-2">
-          <Link
-            href="/login?redirect=/partner"
-            className="px-4 py-2 rounded-xl bg-[#003da5] text-white text-xs font-bold"
-          >
-            Sign In
-          </Link>
-          <Link
-            href="/franchise"
-            className="px-4 py-2 rounded-xl bg-white border border-amber-400 text-amber-900 text-xs font-bold"
-          >
-            Apply for Franchise
-          </Link>
+
+        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-blue-900/10 shadow-sm">
+          <PortalLauncherGrid compact />
         </div>
       </div>
     );
@@ -276,6 +283,11 @@ export default function PartnerOverviewPage() {
             </Link>
           </div>
         </div>
+      </div>
+
+      {/* Online Services Quick Launcher */}
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-blue-900/10 shadow-sm">
+        <PortalLauncherGrid compact />
       </div>
 
       {/* Quick Resource Vault Banner */}
