@@ -94,10 +94,10 @@ export default function CenterOverviewPage() {
   const todaysApps = applications.filter((a) => a.created_at?.slice(0, 10) === todayISO);
   const pendingDeliveries = applications.filter((a) => a.status !== "Delivered");
   const todayCollection = todayEntries
-    .filter((e) => !e.category.startsWith("Wallet Top-Up") && e.entry_date === todayISO)
+    .filter((e) => !(e.category || "").startsWith("Wallet Top-Up") && e.entry_date === todayISO)
     .reduce((s, e) => s + Number(e.amount || 0), 0);
   const monthRevenue = todayEntries
-    .filter((e) => !e.category.startsWith("Wallet Top-Up"))
+    .filter((e) => !(e.category || "").startsWith("Wallet Top-Up"))
     .reduce((s, e) => s + Number(e.amount || 0), 0);
   const currentCenterObj =
     centersList.find((c) => c.id === effectiveCenterId) || center;

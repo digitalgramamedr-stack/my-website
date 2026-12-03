@@ -550,8 +550,8 @@ export default function CenterWalletPage() {
           <div className="space-y-2.5">
             {walletHistory.map((item) => {
               const isCredit = item.entry_type === "income";
-              const isPending = item.category.includes("Pending");
-              const isRejected = item.category.includes("Rejected");
+              const isPending = (item.category || "").includes("Pending");
+              const isRejected = (item.category || "").includes("Rejected");
               return (
                 <div
                   key={item.id}
