@@ -125,13 +125,17 @@ export default function HQCentersPage() {
         if (tenantRow?.id) resolvedTenantId = tenantRow.id;
       }
 
+      const safePhone = phone.trim() || "04872083582";
+      const safeAddress =
+        address.trim() || `${location.trim()}, ${district}, Kerala`;
+
       const fullPayload: Record<string, unknown> = {
         center_code: centerCode.trim().toUpperCase(),
         center_name: centerName.trim(),
         district,
         location: location.trim(),
-        address: address.trim() || null,
-        phone: phone.trim() || null,
+        address: safeAddress,
+        phone: safePhone,
         renewal_date: renewalDate || null,
         owner_id: ownerId || null,
         is_active: isActive,
@@ -140,12 +144,14 @@ export default function HQCentersPage() {
         fullPayload.tenant_id = resolvedTenantId;
       }
 
-      // Minimal core payload fallback if optional columns (address/phone/owner_id) differ in custom schema
+      // Minimal core payload fallback if optional columns (owner_id) differ in custom schema
       const corePayload: Record<string, unknown> = {
         center_code: centerCode.trim().toUpperCase(),
         center_name: centerName.trim(),
         district,
         location: location.trim(),
+        address: safeAddress,
+        phone: safePhone,
         renewal_date: renewalDate || null,
         is_active: isActive,
       };
@@ -612,9 +618,12 @@ export default function HQCentersPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#001f5c] mb-1">Phone</label>
+                  <label className="block text-xs font-bold text-[#001f5c] mb-1">
+                    Phone Number *
+                  </label>
                   <input
                     type="tel"
+                    required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="9876543210"

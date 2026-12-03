@@ -25,18 +25,63 @@ export default function BranchLocator({ compact = false }: BranchLocatorProps) {
         if (active) setLoading(false);
         return;
       }
-      const { data, error } = await supabase
-        .from("branches")
-        .select("*")
-        .eq("is_active", true)
-        .order("branch_code", { ascending: true });
+      const [centersRes, branchesRes] = await Promise.all([
+        supabase
+          .from("centers")
+          .select("*")
+          .eq("is_active", true)
+          .order("center_code", { ascending: true }),
+        supabase
+          .from("branches")
+          .select("*")
+          .eq("is_active", true)
+          .order("branch_code", { ascending: true }),
+      ]);
+
+      const mergedMap = new Map<string, Branch>();
+
+      if (!branchesRes.error && branchesRes.data) {
+        (branchesRes.data as Branch[]).forEach((b) => {
+          mergedMap.set(b.branch_code.toUpperCase(), b);
+        });
+      }
+
+      if (!centersRes.error && centersRes.data) {
+        (
+          centersRes.data as {
+            id: string;
+            owner_id?: string | null;
+            center_code: string;
+            center_name: string;
+            district: string;
+            location: string;
+            address?: string | null;
+            phone?: string | null;
+            wallet_balance?: number | null;
+            is_active: boolean;
+            created_at: string;
+          }[]
+        ).forEach((c) => {
+          mergedMap.set(c.center_code.toUpperCase(), {
+            id: c.id,
+            owner_id: c.owner_id ?? null,
+            branch_code: c.center_code,
+            branch_name: c.center_name,
+            district: c.district,
+            location: c.location,
+            address: c.address || `${c.location}, ${c.district}, Kerala`,
+            phone: c.phone || "04872083582",
+            wallet_balance: Number(c.wallet_balance || 0),
+            is_active: c.is_active,
+            created_at: c.created_at,
+          });
+        });
+      }
+
+      const list = Array.from(mergedMap.values());
 
       if (active) {
-        if (!error && data && data.length > 0) {
-          setBranches(data as Branch[]);
-        } else {
-          setBranches([FALLBACK_HQ_BRANCH]);
-        }
+        setBranches(list.length > 0 ? list : [FALLBACK_HQ_BRANCH]);
         setLoading(false);
       }
     }
