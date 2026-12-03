@@ -44,6 +44,14 @@ const DASHBOARD_NAV_ITEMS: NavItem[] = [
     section: "HQ Head Office",
   },
   {
+    href: "/dashboard/hq/franchise-applications",
+    labelEn: "Franchise Applications",
+    labelMl: "ഫ്രാഞ്ചൈസി അപേക്ഷകൾ",
+    icon: FileSpreadsheet,
+    roles: ["super_admin", "ho_staff"],
+    section: "HQ Head Office",
+  },
+  {
     href: "/dashboard/hq/centers",
     labelEn: "Center Management",
     labelMl: "ഫ്രാഞ്ചൈസി സെന്ററുകൾ",

@@ -16,11 +16,13 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useSaaSAuth } from "@/components/dashboard/SaaSAuthProvider";
 import type { AccountEntry, Center, ServiceApplication } from "@/types/saas";
+import type { FranchiseApplication } from "@/types/database";
 
 export default function HQOverviewPage() {
   const { role } = useSaaSAuth();
   const [centers, setCenters] = useState<Center[]>([]);
   const [applications, setApplications] = useState<ServiceApplication[]>([]);
+  const [franchiseApps, setFranchiseApps] = useState<FranchiseApplication[]>([]);
   const [entries, setEntries] = useState<AccountEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -32,7 +34,7 @@ export default function HQOverviewPage() {
       return;
     }
 
-    const [centersRes, appsRes, entriesRes] = await Promise.all([
+    const [centersRes, appsRes, entriesRes, franchiseRes] = await Promise.all([
       supabase.from("centers").select("*").order("created_at", { ascending: false }),
       supabase
         .from("service_applications")
@@ -44,11 +46,17 @@ export default function HQOverviewPage() {
         .select("*")
         .order("entry_date", { ascending: false })
         .limit(500),
+      supabase
+        .from("franchise_applications")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(20),
     ]);
 
     setCenters((centersRes.data as Center[]) || []);
     setApplications((appsRes.data as ServiceApplication[]) || []);
     setEntries((entriesRes.data as AccountEntry[]) || []);
+    setFranchiseApps((franchiseRes.data as FranchiseApplication[]) || []);
     setLoading(false);
   }
 
@@ -226,6 +234,73 @@ export default function HQOverviewPage() {
             </div>
             <ArrowRight className="w-4 h-4 text-slate-400" />
           </Link>
+        )}
+      </div>
+
+      {/* Incoming Franchise Applications Preview */}
+      <div className="bg-white rounded-3xl p-6 border-2 border-emerald-500/25 shadow-sm overflow-x-auto">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span className="text-[11px] font-extrabold text-[#009e49] uppercase">
+              FRANCHISE INQUIRIES • ഫ്രാഞ്ചൈസി അപേക്ഷകൾ
+            </span>
+            <h2 className="text-lg font-extrabold text-[#001f5c]">
+              Incoming Franchise Applications (
+              {franchiseApps.filter((f) => f.status === "pending").length} Pending)
+            </h2>
+          </div>
+          <Link
+            href="/dashboard/hq/franchise-applications"
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#003da5] to-[#009e49] text-white text-xs font-extrabold inline-flex items-center gap-1"
+          >
+            Review &amp; Approve All <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {franchiseApps.length === 0 ? (
+          <p className="text-sm text-slate-500 py-6 text-center">
+            No franchise applications submitted yet (or check RLS SELECT policy on{" "}
+            <code>franchise_applications</code>).
+          </p>
+        ) : (
+          <table className="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr className="bg-slate-50 border-b text-slate-600 text-xs">
+                <th className="py-3 px-4 font-extrabold">Applicant</th>
+                <th className="py-3 px-4 font-extrabold">Location</th>
+                <th className="py-3 px-4 font-extrabold">Plan</th>
+                <th className="py-3 px-4 font-extrabold">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {franchiseApps.slice(0, 5).map((fa) => (
+                <tr key={fa.id} className="hover:bg-slate-50/70">
+                  <td className="py-3 px-4">
+                    <div className="font-extrabold text-[#001f5c]">{fa.applicant_name}</div>
+                    <div className="text-[11px] text-slate-500">{fa.phone}</div>
+                  </td>
+                  <td className="py-3 px-4">
+                    <div className="font-bold">{fa.location_city}</div>
+                    <div className="text-[11px] text-slate-500">{fa.district}</div>
+                  </td>
+                  <td className="py-3 px-4 font-bold text-[#003da5]">{fa.plan_selected}</td>
+                  <td className="py-3 px-4">
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold capitalize ${
+                        fa.status === "approved"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : fa.status === "rejected"
+                          ? "bg-red-100 text-red-700"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {fa.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
 
