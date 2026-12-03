@@ -75,8 +75,14 @@ export default function HQCentersPage() {
 
   function openNewModal() {
     setEditingCenter(null);
-    const nextNum = String(centers.length + 1).padStart(2, "0");
-    setCenterCode(`DG-TSR-${nextNum}`);
+    const existingCodes = new Set(centers.map((c) => c.center_code.toUpperCase()));
+    let num = centers.length + 1;
+    let candidate = `DG-TSR-${String(num).padStart(2, "0")}`;
+    while (existingCodes.has(candidate)) {
+      num += 1;
+      candidate = `DG-TSR-${String(num).padStart(2, "0")}`;
+    }
+    setCenterCode(candidate);
     setCenterName("");
     setDistrict("Thrissur");
     setLocation("");
@@ -129,94 +135,139 @@ export default function HQCentersPage() {
       const safeAddress =
         address.trim() || `${location.trim()}, ${district}, Kerala`;
 
-      const fullPayload: Record<string, unknown> = {
+      const workingPayload: Record<string, unknown> = {
         center_code: centerCode.trim().toUpperCase(),
         center_name: centerName.trim(),
         district,
         location: location.trim(),
         address: safeAddress,
         phone: safePhone,
+        wallet_balance: 0,
         renewal_date: renewalDate || null,
         owner_id: ownerId || null,
         is_active: isActive,
       };
       if (resolvedTenantId) {
-        fullPayload.tenant_id = resolvedTenantId;
+        workingPayload.tenant_id = resolvedTenantId;
       }
 
-      // Minimal core payload fallback if optional columns (owner_id) differ in custom schema
-      const corePayload: Record<string, unknown> = {
-        center_code: centerCode.trim().toUpperCase(),
-        center_name: centerName.trim(),
-        district,
-        location: location.trim(),
-        address: safeAddress,
-        phone: safePhone,
-        renewal_date: renewalDate || null,
-        is_active: isActive,
+      // Smart schema-adaptive helper: strips unknown columns (PGRST204/42703)
+      // and fills sensible defaults for any unexpected NOT NULL column (23502)
+      const runWithSchemaAdaptation = async (
+        mode: "insert" | "update",
+        idToUpdate?: string
+      ) => {
+        const payload = { ...workingPayload };
+        if (mode === "update") delete payload.wallet_balance;
+
+        let lastError: { code?: string; message?: string; details?: string; hint?: string } | null =
+          null;
+        let savedId: string | null = idToUpdate || null;
+
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const res =
+            mode === "update" && idToUpdate
+              ? await supabase.from("centers").update(payload).eq("id", idToUpdate).select("id").maybeSingle()
+              : await supabase.from("centers").insert([payload]).select("id").maybeSingle();
+
+          if (!res.error) {
+            savedId = res.data?.id || savedId;
+            return { savedId, finalPayload: payload };
+          }
+
+          lastError = res.error;
+          const msg = res.error.message || "";
+
+          // Case 1: Unknown column in schema cache -> remove that key & retry
+          const unknownColMatch =
+            msg.match(/Could not find the '([^']+)' column/i) ||
+            msg.match(/column "([^"]+)" of relation "centers" does not exist/i);
+          if (unknownColMatch && unknownColMatch[1] && unknownColMatch[1] in payload) {
+            delete payload[unknownColMatch[1]];
+            continue;
+          }
+
+          // Case 2: NOT NULL violation on another column -> supply sensible default & retry
+          const notNullMatch = msg.match(/null value in column "([^"]+)"/i);
+          if (notNullMatch && notNullMatch[1]) {
+            const col = notNullMatch[1];
+            if (col === "tenant_id" && resolvedTenantId) {
+              payload[col] = resolvedTenantId;
+              continue;
+            }
+            if (col.includes("date")) {
+              payload[col] = new Date().toISOString().slice(0, 10);
+              continue;
+            }
+            if (col.includes("balance") || col.includes("fee") || col.includes("amount")) {
+              payload[col] = 0;
+              continue;
+            }
+            if (col.includes("email")) {
+              payload[col] = "digitalgramamcsc@gmail.com";
+              continue;
+            }
+            if (col.includes("phone") || col.includes("mobile") || col.includes("whatsapp")) {
+              payload[col] = safePhone;
+              continue;
+            }
+            if (col.includes("pin")) {
+              payload[col] = "680552";
+              continue;
+            }
+            if (col.includes("state")) {
+              payload[col] = "Kerala";
+              continue;
+            }
+            if (col.includes("status")) {
+              payload[col] = "active";
+              continue;
+            }
+            if (col.includes("plan")) {
+              payload[col] = "Basic Partner Plan - ₹6999";
+              continue;
+            }
+            if (col !== "id" && col !== "tenant_id" && !col.endsWith("_id")) {
+              payload[col] = safeAddress;
+              continue;
+            }
+          }
+
+          break;
+        }
+
+        throw lastError;
       };
-      if (resolvedTenantId) {
-        corePayload.tenant_id = resolvedTenantId;
-      }
 
-      let savedCenterId = editingCenter?.id || null;
+      const { savedId: savedCenterId, finalPayload } = await runWithSchemaAdaptation(
+        editingCenter ? "update" : "insert",
+        editingCenter?.id
+      );
 
       if (editingCenter) {
-        let { error } = await supabase
-          .from("centers")
-          .update(fullPayload)
-          .eq("id", editingCenter.id);
-
-        if (error && (error.code === "PGRST204" || error.code === "42703")) {
-          const retry = await supabase
-            .from("centers")
-            .update(corePayload)
-            .eq("id", editingCenter.id);
-          error = retry.error;
-        }
-        if (error) throw error;
-
         await logAuditAction(supabase, {
           action: "UPDATE_CENTER",
           entity_type: "centers",
           entity_id: editingCenter.id,
           center_id: editingCenter.id,
           details: {
-            center_code: fullPayload.center_code,
-            center_name: fullPayload.center_name,
+            center_code: finalPayload.center_code,
+            center_name: finalPayload.center_name,
             is_active: isActive,
           },
         });
       } else {
-        let { data, error } = await supabase
-          .from("centers")
-          .insert([fullPayload])
-          .select("id")
-          .single();
-
-        if (error && (error.code === "PGRST204" || error.code === "42703")) {
-          const retry = await supabase
-            .from("centers")
-            .insert([corePayload])
-            .select("id")
-            .single();
-          data = retry.data;
-          error = retry.error;
-        }
-        if (error) throw error;
-        savedCenterId = data?.id || null;
-
         // Sync to public branches table silently if it exists
         await supabase
           .from("branches")
           .insert([
             {
-              branch_code: fullPayload.center_code,
-              branch_name: fullPayload.center_name,
+              branch_code: finalPayload.center_code,
+              branch_name: finalPayload.center_name,
               district,
               location: location.trim(),
-              address: address.trim() || `${location.trim()}, ${district}, Kerala`,
-              phone: phone.trim() || "04872083582",
+              address: safeAddress,
+              phone: safePhone,
               wallet_balance: 0,
               is_active: isActive,
             },
@@ -229,8 +280,8 @@ export default function HQCentersPage() {
           entity_id: savedCenterId,
           center_id: savedCenterId,
           details: {
-            center_code: fullPayload.center_code,
-            center_name: fullPayload.center_name,
+            center_code: finalPayload.center_code,
+            center_name: finalPayload.center_name,
             district,
           },
         });
@@ -250,8 +301,8 @@ export default function HQCentersPage() {
       showToast(
         "success",
         editingCenter
-          ? `✅ Center ${fullPayload.center_code} updated successfully.`
-          : `✅ New Franchise Center ${fullPayload.center_code} created & audit logged!`
+          ? `✅ Center ${finalPayload.center_code} updated successfully.`
+          : `✅ New Franchise Center ${finalPayload.center_code} created & audit logged!`
       );
       setModalOpen(false);
       await loadData();

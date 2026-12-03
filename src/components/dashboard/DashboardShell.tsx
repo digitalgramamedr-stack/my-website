@@ -68,6 +68,14 @@ const DASHBOARD_NAV_ITEMS: NavItem[] = [
     section: "HQ Head Office",
   },
   {
+    href: "/dashboard/hq/wallet-approvals",
+    labelEn: "Wallet UPI Approvals",
+    labelMl: "വാലറ്റ് UPI അപ്രൂവൽ",
+    icon: Wallet,
+    roles: ["super_admin", "accountant"],
+    section: "HQ Head Office",
+  },
+  {
     href: "/dashboard/hq/users",
     labelEn: "Staff & Role Access",
     labelMl: "യൂസർ & റോൾ മാനേജ്മെന്റ്",
@@ -90,6 +98,22 @@ const DASHBOARD_NAV_ITEMS: NavItem[] = [
     labelEn: "Center Dashboard",
     labelMl: "സെന്റർ ഡാഷ്‌ബോർഡ്",
     icon: Sparkles,
+    roles: ["super_admin", "ho_staff", "franchise_owner"],
+    section: "Franchise Center",
+  },
+  {
+    href: "/dashboard/center/portals",
+    labelEn: "Govt & Utility Portals",
+    labelMl: "പോർട്ടലുകൾ & ബിൽ അടവ്",
+    icon: CreditCard,
+    roles: ["super_admin", "ho_staff", "franchise_owner", "center_staff"],
+    section: "Franchise Center",
+  },
+  {
+    href: "/dashboard/center/wallet",
+    labelEn: "Center Wallet (UPI)",
+    labelMl: "വാലറ്റ് & പാൻ പേയ്മെന്റ്",
+    icon: Wallet,
     roles: ["super_admin", "ho_staff", "franchise_owner"],
     section: "Franchise Center",
   },
@@ -337,6 +361,16 @@ export default function DashboardShell({
           </div>
 
           <div className="flex items-center gap-2.5">
+            {center && (role === "franchise_owner" || role === "super_admin") && (
+              <Link
+                href="/dashboard/center/wallet"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-extrabold hover:bg-emerald-100 transition"
+                title="Open Center Wallet & UPI Top-Up"
+              >
+                <Wallet className="w-3.5 h-3.5 text-[#009e49]" />
+                <span>₹{Number(center.wallet_balance || 0).toFixed(2)}</span>
+              </Link>
+            )}
             <span
               className={`px-3 py-1 rounded-full text-[11px] font-extrabold border ${roleMeta.badgeClass}`}
             >

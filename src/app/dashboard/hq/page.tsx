@@ -12,6 +12,7 @@ import {
   ShieldAlert,
   ArrowRight,
   RefreshCw,
+  Wallet,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useSaaSAuth } from "@/components/dashboard/SaaSAuthProvider";
@@ -68,7 +69,16 @@ export default function HQOverviewPage() {
 
   const activeCentersCount = centers.filter((c) => c.is_active).length;
 
-  const todayRevenue = entries
+  const isWalletTopUp = (e: AccountEntry) =>
+    (e.category || "").toLowerCase().startsWith("wallet top-up");
+
+  const pendingTopUpsCount = entries.filter(
+    (e) => (e.category || "").toLowerCase() === "wallet top-up (pending)"
+  ).length;
+
+  const pnlEntries = entries.filter((e) => !isWalletTopUp(e));
+
+  const todayRevenue = pnlEntries
     .filter(
       (e) =>
         e.entry_type === "income" &&
@@ -76,11 +86,11 @@ export default function HQOverviewPage() {
     )
     .reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
-  const totalIncome = entries
+  const totalIncome = pnlEntries
     .filter((e) => e.entry_type === "income")
     .reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
-  const totalExpense = entries
+  const totalExpense = pnlEntries
     .filter((e) => e.entry_type === "expense")
     .reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
@@ -185,7 +195,7 @@ export default function HQOverviewPage() {
       </div>
 
       {/* Quick HQ Navigation Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <Link
           href="/dashboard/hq/centers"
           className="bg-white rounded-2xl p-5 border border-blue-900/10 hover:border-[#009e49] hover:shadow-md transition flex items-center justify-between"
@@ -203,11 +213,34 @@ export default function HQOverviewPage() {
         </Link>
 
         <Link
+          href="/dashboard/hq/wallet-approvals"
+          className="bg-white rounded-2xl p-5 border border-blue-900/10 hover:border-emerald-500 hover:shadow-md transition flex items-center justify-between"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-emerald-50 text-[#009e49] flex items-center justify-center">
+              <Wallet className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-sm text-[#001f5c]">
+                UPI Wallet Approvals{" "}
+                {pendingTopUpsCount > 0 && (
+                  <span className="ml-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px]">
+                    {pendingTopUpsCount}
+                  </span>
+                )}
+              </h3>
+              <p className="text-xs text-slate-500">Verify UTR &amp; credit center wallets</p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400" />
+        </Link>
+
+        <Link
           href="/dashboard/hq/services"
           className="bg-white rounded-2xl p-5 border border-blue-900/10 hover:border-[#009e49] hover:shadow-md transition flex items-center justify-between"
         >
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-emerald-50 text-[#009e49] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
               <ClipboardList className="w-5 h-5" />
             </div>
             <div>

@@ -162,7 +162,10 @@ export default function AccountsModulePage() {
       setAmount("");
       await loadEntries();
     } catch (err: unknown) {
-      showToast("error", err instanceof Error ? err.message : "Failed to add account entry");
+      const msg =
+        (err as { message?: string })?.message ||
+        (err instanceof Error ? err.message : "Failed to add account entry");
+      showToast("error", msg);
     } finally {
       setSaving(false);
     }
@@ -201,15 +204,19 @@ export default function AccountsModulePage() {
     }
   }
 
-  // Profit & Loss + HQ Commission Summary
+  const isWalletTopUp = (e: AccountEntry) =>
+    (e.category || "").toLowerCase().startsWith("wallet top-up");
+
+  // Profit & Loss + HQ Commission Summary (exclude Wallet Top-Up balance transfers from P&L)
   const summary = useMemo(() => {
-    const totalIncome = entries
+    const pnlEntries = entries.filter((e) => !isWalletTopUp(e));
+    const totalIncome = pnlEntries
       .filter((e) => e.entry_type === "income")
       .reduce((s, e) => s + Number(e.amount || 0), 0);
-    const totalExpense = entries
+    const totalExpense = pnlEntries
       .filter((e) => e.entry_type === "expense")
       .reduce((s, e) => s + Number(e.amount || 0), 0);
-    const totalHqCommission = entries.reduce((s, e) => s + Number(e.hq_commission || 0), 0);
+    const totalHqCommission = pnlEntries.reduce((s, e) => s + Number(e.hq_commission || 0), 0);
     const netProfit = totalIncome - totalExpense;
     return { totalIncome, totalExpense, netProfit, totalHqCommission };
   }, [entries]);
@@ -598,10 +605,16 @@ export default function AccountsModulePage() {
                     )}
                     <td className="py-3 px-3">
                       <div className="font-bold text-[#001f5c]">{entry.description}</div>
-                      <div className="text-[11px] text-slate-500">
-                        {entry.category}
-                        {Number(entry.hq_commission || 0) > 0 &&
-                          ` • HQ Comm: ₹${Number(entry.hq_commission).toFixed(2)}`}
+                      <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5">
+                        <span>{entry.category}</span>
+                        {isWalletTopUp(entry) && (
+                          <span className="px-1.5 py-0.5 rounded bg-blue-50 text-[#003da5] text-[10px] font-bold">
+                            Wallet Transfer (Excluded from P&amp;L)
+                          </span>
+                        )}
+                        {Number(entry.hq_commission || 0) > 0 && (
+                          <span>• HQ Comm: ₹{Number(entry.hq_commission).toFixed(2)}</span>
+                        )}
                       </div>
                     </td>
                     <td className="py-3 px-3 text-xs font-semibold text-slate-600">

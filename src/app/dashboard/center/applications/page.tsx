@@ -12,6 +12,7 @@ import {
   AlertCircle,
   X,
   Search,
+  Wallet,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useSaaSAuth } from "@/components/dashboard/SaaSAuthProvider";
@@ -33,11 +34,12 @@ const STATUS_COLUMNS: { key: ServiceAppStatus; labelMl: string; color: string }[
 ];
 
 export default function CenterApplicationsPage() {
-  const { role, profile, center, userId } = useSaaSAuth();
+  const { role, profile, center, userId, refreshAuth } = useSaaSAuth();
   const scoped = isCenterScopedRole(role);
 
   const [centersList, setCentersList] = useState<Center[]>([]);
   const [selectedCenterId, setSelectedCenterId] = useState<string>("");
+  const [walletBalance, setWalletBalance] = useState<number>(Number(center?.wallet_balance || 0));
   const [applications, setApplications] = useState<ServiceApplication[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [catalog, setCatalog] = useState<ServiceCatalogItem[]>([]);
@@ -57,6 +59,8 @@ export default function CenterApplicationsPage() {
   const [serviceCharge, setServiceCharge] = useState("50");
   const [hqCommPercent, setHqCommPercent] = useState("10");
   const [paymentMode, setPaymentMode] = useState<PaymentMode>("UPI");
+  const [deductFromWallet, setDeductFromWallet] = useState(true);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -98,7 +102,7 @@ export default function CenterApplicationsPage() {
       return;
     }
 
-    const [appsRes, custRes, catRes] = await Promise.all([
+    const [appsRes, custRes, catRes, centerRes] = await Promise.all([
       supabase
         .from("service_applications")
         .select("*, customers(id, full_name, phone, whatsapp, address)")
@@ -114,11 +118,19 @@ export default function CenterApplicationsPage() {
         .select("*")
         .eq("is_active", true)
         .order("service_name", { ascending: true }),
+      supabase
+        .from("centers")
+        .select("wallet_balance")
+        .eq("id", effectiveCenterId)
+        .maybeSingle(),
     ]);
 
     setApplications((appsRes.data as ServiceApplication[]) || []);
     setCustomers((custRes.data as Customer[]) || []);
     setCatalog((catRes.data as ServiceCatalogItem[]) || []);
+    if (centerRes.data && typeof centerRes.data.wallet_balance !== "undefined") {
+      setWalletBalance(Number(centerRes.data.wallet_balance || 0));
+    }
     setLoading(false);
   }, [effectiveCenterId]);
 
@@ -134,12 +146,17 @@ export default function CenterApplicationsPage() {
       setGovtFee(String(found.govt_fee));
       setServiceCharge(String(found.service_charge));
       setHqCommPercent(String(found.hq_commission_percent));
+      if (Number(found.govt_fee) > 0 || found.service_name.toLowerCase().includes("pan")) {
+        setDeductFromWallet(true);
+      }
     }
   }
 
   async function handleCreateApplication(e: React.FormEvent) {
     e.preventDefault();
+    setModalError(null);
     if (!effectiveCenterId || !customerId) {
+      setModalError("Please select a customer.");
       showToast("error", "Please select a customer.");
       return;
     }
@@ -155,6 +172,41 @@ export default function CenterApplicationsPage() {
       const commPct = Number(hqCommPercent) || 0;
       const hqCommAmount = Number(((sCharge * commPct) / 100).toFixed(2));
       const finalServiceName = customServiceName.trim() || "Online Service";
+      const shouldDeductWallet = deductFromWallet && gFee > 0;
+      let newBalance = walletBalance;
+
+      // 1. Verify & Deduct Govt/PAN Fee from Center Wallet if enabled
+      if (shouldDeductWallet) {
+        const { data: liveCenter, error: fetchBalErr } = await supabase
+          .from("centers")
+          .select("wallet_balance")
+          .eq("id", effectiveCenterId)
+          .single();
+
+        if (fetchBalErr) throw fetchBalErr;
+
+        const currentBal = Number(liveCenter?.wallet_balance || 0);
+        setWalletBalance(currentBal);
+
+        if (currentBal < gFee) {
+          const msg = `വാലറ്റിൽ മതിയായ ബാലൻസ് ഇല്ല! നിലവിലുള്ള ബാലൻസ്: ₹${currentBal.toFixed(
+            2
+          )}, ആവശ്യമുള്ള തുക: ₹${gFee.toFixed(2)}. ദയവായി Center Wallet-ൽ UPI വഴി പൈസ ആഡ് ചെയ്യുക.`;
+          setModalError(msg);
+          showToast("error", msg);
+          setSaving(false);
+          return;
+        }
+
+        newBalance = Number((currentBal - gFee).toFixed(2));
+        const { error: deductErr } = await supabase
+          .from("centers")
+          .update({ wallet_balance: newBalance })
+          .eq("id", effectiveCenterId);
+
+        if (deductErr) throw deductErr;
+        setWalletBalance(newBalance);
+      }
 
       const appPayload: Record<string, unknown> = {
         center_id: effectiveCenterId,
@@ -182,39 +234,75 @@ export default function CenterApplicationsPage() {
 
       if (appErr) throw appErr;
 
-      // Automatically record an 'income' entry in account_entries
+      // 2. Automatically record Customer Payment ('income') & Wallet Fee Deduction ('expense') in account_entries
       const custObj = customers.find((c) => c.id === customerId);
-      const entryPayload: Record<string, unknown> = {
-        center_id: effectiveCenterId,
-        entry_type: "income",
-        category: "Service Application",
-        description: `${finalServiceName} — ${custObj?.full_name || "Customer"}${
-          govtAckNo.trim() ? ` (Ack: ${govtAckNo.trim()})` : ""
-        }`,
-        amount: total,
-        hq_commission: hqCommAmount,
-        payment_mode: paymentMode,
-        application_id: createdApp?.id || null,
-        entry_date: new Date().toISOString().slice(0, 10),
-        created_by: userId || null,
-      };
-      if (profile?.tenant_id) entryPayload.tenant_id = profile.tenant_id;
+      const todayISO = new Date().toISOString().slice(0, 10);
+      const entriesToInsert: Record<string, unknown>[] = [
+        {
+          center_id: effectiveCenterId,
+          entry_type: "income",
+          category: "Service Application",
+          description: `${finalServiceName} — ${custObj?.full_name || "Customer"}${
+            govtAckNo.trim() ? ` (Ack: ${govtAckNo.trim()})` : ""
+          }`,
+          amount: total,
+          hq_commission: hqCommAmount,
+          payment_mode: paymentMode,
+          application_id: createdApp?.id || null,
+          entry_date: todayISO,
+          created_by: userId || null,
+          ...(profile?.tenant_id ? { tenant_id: profile.tenant_id } : {}),
+        },
+      ];
 
-      const { error: accErr } = await supabase.from("account_entries").insert([entryPayload]);
+      if (shouldDeductWallet) {
+        entriesToInsert.push({
+          center_id: effectiveCenterId,
+          entry_type: "expense",
+          category: "Wallet Deduction - Service",
+          description: `Wallet Fee Deducted: ${finalServiceName} — ${
+            custObj?.full_name || "Customer"
+          }${govtAckNo.trim() ? ` (Ack: ${govtAckNo.trim()})` : ""}`,
+          amount: gFee,
+          hq_commission: 0,
+          payment_mode: "UPI",
+          application_id: createdApp?.id || null,
+          entry_date: todayISO,
+          created_by: userId || null,
+          ...(profile?.tenant_id ? { tenant_id: profile.tenant_id } : {}),
+        });
+      }
+
+      const { error: accErr } = await supabase.from("account_entries").insert(entriesToInsert);
       if (accErr) {
         console.warn("Account entry warning:", accErr.message);
       }
 
+      if (shouldDeductWallet) {
+        await refreshAuth();
+      }
+
       showToast(
         "success",
-        `✅ Application created & ₹${total.toFixed(2)} automatically logged as Income in Accounts!`
+        shouldDeductWallet
+          ? `✅ Application saved! ₹${gFee.toFixed(
+              2
+            )} deducted from Center Wallet (Bal: ₹${newBalance.toFixed(
+              2
+            )}) & ₹${total.toFixed(2)} logged in Accounts.`
+          : `✅ Application created & ₹${total.toFixed(2)} automatically logged as Income in Accounts!`
       );
       setModalOpen(false);
       setGovtAckNo("");
       setNotes("");
+      setModalError(null);
       await loadData();
     } catch (err: unknown) {
-      showToast("error", err instanceof Error ? err.message : "Failed to save application");
+      const msg =
+        (err as { message?: string })?.message ||
+        (err instanceof Error ? err.message : "Failed to save application");
+      setModalError(msg);
+      showToast("error", msg);
     } finally {
       setSaving(false);
     }
@@ -683,6 +771,50 @@ export default function CenterApplicationsPage() {
                 </div>
               </div>
 
+              {/* Wallet Deduction Box for Govt / PAN Fee */}
+              <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-[#001f5c] inline-flex items-center gap-1.5">
+                    <Wallet className="w-4 h-4 text-[#003da5]" /> Center Wallet Balance:
+                  </span>
+                  <span className="text-sm font-extrabold text-[#009e49]">
+                    ₹{walletBalance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <label className="flex items-start gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={deductFromWallet}
+                    onChange={(e) => setDeductFromWallet(e.target.checked)}
+                    className="mt-0.5 rounded border-slate-300 text-[#003da5]"
+                  />
+                  <span>
+                    Deduct Govt / PAN Fee (<strong>₹{(Number(govtFee) || 0).toFixed(2)}</strong>)
+                    from Center Wallet automatically (വാലറ്റിൽ നിന്ന് ഫീസ് കുറയ്ക്കുക)
+                  </span>
+                </label>
+                {deductFromWallet && (Number(govtFee) || 0) > walletBalance && (
+                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] font-bold text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      ⚠️ Insufficient wallet balance (need ₹{(Number(govtFee) || 0).toFixed(2)})
+                    </span>
+                    <Link
+                      href="/dashboard/center/wallet"
+                      className="px-2.5 py-1 rounded-lg bg-[#003da5] text-white font-extrabold"
+                    >
+                      + Add Money via UPI
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              {modalError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-bold text-[#001f5c] mb-1">Notes</label>
                 <input
@@ -700,7 +832,9 @@ export default function CenterApplicationsPage() {
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-[#003da5] to-[#009e49] text-white font-extrabold text-sm disabled:opacity-60"
               >
                 {saving
-                  ? "Saving Application & Recording Income..."
+                  ? "Processing Wallet & Saving Application..."
+                  : deductFromWallet && (Number(govtFee) || 0) > 0
+                  ? `Deduct ₹${(Number(govtFee) || 0).toFixed(2)} Wallet & Submit (₹${computedTotal.toFixed(2)})`
                   : `Submit Application & Log ₹${computedTotal.toFixed(2)} Income`}
               </button>
             </form>

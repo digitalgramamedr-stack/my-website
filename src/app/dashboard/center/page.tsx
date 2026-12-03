@@ -16,6 +16,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useSaaSAuth } from "@/components/dashboard/SaaSAuthProvider";
 import { isCenterScopedRole } from "@/lib/saas/rbac";
+import PortalLauncherGrid from "@/components/dashboard/PortalLauncherGrid";
 import type { AccountEntry, Center, ServiceApplication } from "@/types/saas";
 
 export default function CenterOverviewPage() {
@@ -64,6 +65,7 @@ export default function CenterOverviewPage() {
       }
 
       const todayISO = new Date().toISOString().slice(0, 10);
+      const monthStartISO = `${todayISO.slice(0, 7)}-01`;
 
       const [appsRes, accRes] = await Promise.all([
         supabase
@@ -77,7 +79,7 @@ export default function CenterOverviewPage() {
           .select("*")
           .eq("center_id", effectiveCenterId)
           .eq("entry_type", "income")
-          .gte("entry_date", todayISO),
+          .gte("entry_date", monthStartISO),
       ]);
 
       setApplications((appsRes.data as ServiceApplication[]) || []);
@@ -90,7 +92,12 @@ export default function CenterOverviewPage() {
   const todayISO = new Date().toISOString().slice(0, 10);
   const todaysApps = applications.filter((a) => a.created_at?.slice(0, 10) === todayISO);
   const pendingDeliveries = applications.filter((a) => a.status !== "Delivered");
-  const todayCollection = todayEntries.reduce((s, e) => s + Number(e.amount || 0), 0);
+  const todayCollection = todayEntries
+    .filter((e) => !e.category.startsWith("Wallet Top-Up") && e.entry_date === todayISO)
+    .reduce((s, e) => s + Number(e.amount || 0), 0);
+  const monthRevenue = todayEntries
+    .filter((e) => !e.category.startsWith("Wallet Top-Up"))
+    .reduce((s, e) => s + Number(e.amount || 0), 0);
   const currentCenterObj =
     centersList.find((c) => c.id === effectiveCenterId) || center;
 
@@ -168,30 +175,42 @@ export default function CenterOverviewPage() {
         <div className="bg-white rounded-2xl p-5 border border-blue-900/10 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-slate-500">
-              Today&apos;s Collection / ഇന്നത്തെ കളക്ഷൻ
+              Revenue Tracker / വരുമാനം
             </span>
             <IndianRupee className="w-5 h-5 text-[#009e49]" />
           </div>
           <div className="text-3xl font-extrabold text-[#009e49]">
             {loading ? "..." : `₹${todayCollection.toLocaleString("en-IN")}`}
           </div>
+          <div className="text-[11px] font-bold text-slate-500 mt-1">
+            This Month: ₹{monthRevenue.toLocaleString("en-IN")}
+          </div>
         </div>
 
-        <div className="bg-gradient-to-br from-[#001f5c] via-[#003da5] to-[#009e49] text-white rounded-2xl p-5 shadow-md">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-emerald-200">
-              Center Wallet Balance / വാലറ്റ്
-            </span>
-            <Wallet className="w-5 h-5 text-amber-300" />
+        <div className="bg-gradient-to-br from-[#001f5c] via-[#003da5] to-[#009e49] text-white rounded-2xl p-5 shadow-md flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-bold text-emerald-200">
+                Center Wallet Balance / വാലറ്റ്
+              </span>
+              <Wallet className="w-5 h-5 text-amber-300" />
+            </div>
+            <div className="text-3xl font-extrabold">
+              ₹{Number(currentCenterObj?.wallet_balance || 0).toFixed(2)}
+            </div>
           </div>
-          <div className="text-3xl font-extrabold">
-            ₹{Number(currentCenterObj?.wallet_balance || 0).toFixed(2)}
-          </div>
-          <div className="text-[11px] text-blue-100 mt-1 flex items-center gap-1">
-            <Building2 className="w-3.5 h-3.5" />
-            {currentCenterObj?.district || "Kerala"}
-          </div>
+          <Link
+            href="/dashboard/center/wallet"
+            className="mt-3 w-full py-2 rounded-xl bg-amber-400 text-[#001f5c] text-xs font-extrabold text-center hover:bg-amber-300 transition"
+          >
+            + Add Money via UPI / Pay PAN
+          </Link>
         </div>
+      </div>
+
+      {/* Direct Govt, Revenue, K-SMART & Utility Portal Thumbnails */}
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-blue-900/10 shadow-sm">
+        <PortalLauncherGrid compact />
       </div>
 
       {/* Quick Action Buttons */}

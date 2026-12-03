@@ -75,6 +75,9 @@ export function canAccessRoute(role: SaaSRole | null, pathname: string): boolean
     if (pathname.startsWith("/dashboard/hq/users")) {
       return false; // Strictly super_admin only
     }
+    if (pathname.startsWith("/dashboard/hq/wallet-approvals")) {
+      return role === "accountant"; // super_admin already returned true above
+    }
     return role === "ho_staff";
   }
 
@@ -83,13 +86,19 @@ export function canAccessRoute(role: SaaSRole | null, pathname: string): boolean
     return role === "franchise_owner" || role === "accountant";
   }
 
+  // Center Wallet — franchise_owner, ho_staff, super_admin (NOT center_staff)
+  if (pathname.startsWith("/dashboard/center/wallet")) {
+    return role === "franchise_owner" || role === "ho_staff";
+  }
+
   // Center Staff Management
   if (pathname.startsWith("/dashboard/center/staff")) {
     return role === "franchise_owner" || role === "ho_staff";
   }
 
-  // Center CRM & Online Service Applications
+  // Center Portals, CRM & Online Service Applications
   if (
+    pathname.startsWith("/dashboard/center/portals") ||
     pathname.startsWith("/dashboard/center/customers") ||
     pathname.startsWith("/dashboard/center/applications")
   ) {
