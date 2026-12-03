@@ -15,6 +15,8 @@ import {
   AlertCircle,
   RefreshCw,
   X,
+  Ban,
+  Trash2,
 } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { KERALA_DISTRICTS } from "@/lib/constants";
@@ -215,16 +217,55 @@ export default function AdminFranchisePage() {
   }
 
   async function handleToggleBranchActive(branch: Branch) {
+    const nextActive = !branch.is_active;
+    if (
+      !confirm(
+        `${nextActive ? "Unban / Activate" : "Ban / Suspend"} branch "${branch.branch_name}" (${
+          branch.branch_code
+        })?`
+      )
+    ) {
+      return;
+    }
     const supabase = createClient();
     if (!supabase) return;
     const { error } = await supabase
       .from("branches")
-      .update({ is_active: !branch.is_active })
+      .update({ is_active: nextActive })
       .eq("id", branch.id);
     if (error) {
       showToast("error", error.message);
     } else {
-      showToast("success", `Branch ${branch.branch_code} status updated.`);
+      await supabase
+        .from("centers")
+        .update({ is_active: nextActive })
+        .eq("center_code", branch.branch_code);
+      showToast(
+        "success",
+        nextActive
+          ? `✅ Branch ${branch.branch_code} reactivated.`
+          : `🚫 Branch ${branch.branch_code} has been BANNED.`
+      );
+      await loadAllAdminData();
+    }
+  }
+
+  async function handleDeleteBranch(branch: Branch) {
+    if (
+      !confirm(
+        `⚠️ Permanently delete branch "${branch.branch_name}" (${branch.branch_code})?`
+      )
+    ) {
+      return;
+    }
+    const supabase = createClient();
+    if (!supabase) return;
+    const { error } = await supabase.from("branches").delete().eq("id", branch.id);
+    if (error) {
+      showToast("error", error.message);
+    } else {
+      await supabase.from("centers").delete().eq("center_code", branch.branch_code);
+      showToast("success", `🗑️ Branch ${branch.branch_code} deleted.`);
       await loadAllAdminData();
     }
   }
@@ -665,17 +706,27 @@ export default function AdminFranchisePage() {
                           ₹{Number(b.wallet_balance).toFixed(2)}
                         </td>
                         <td className="py-3.5 px-4">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleBranchActive(b)}
-                            className={`px-3 py-1 rounded-full text-xs font-extrabold ${
-                              b.is_active
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-slate-200 text-slate-600"
-                            }`}
-                          >
-                            {b.is_active ? "Active" : "Paused"}
-                          </button>
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleBranchActive(b)}
+                              className={`px-3 py-1 rounded-lg text-xs font-extrabold inline-flex items-center gap-1 ${
+                                b.is_active
+                                  ? "bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-600 hover:text-white"
+                                  : "bg-emerald-100 text-emerald-800 hover:bg-emerald-600 hover:text-white"
+                              }`}
+                            >
+                              <Ban className="w-3.5 h-3.5" />
+                              {b.is_active ? "Ban" : "Unban"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteBranch(b)}
+                              className="px-3 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 text-xs font-extrabold hover:bg-red-600 hover:text-white inline-flex items-center gap-1"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" /> Delete
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}

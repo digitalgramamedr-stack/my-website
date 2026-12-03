@@ -10,6 +10,9 @@ import {
   AlertCircle,
   X,
   Calendar,
+  Ban,
+  Trash2,
+  ShieldCheck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { KERALA_DISTRICTS } from "@/lib/constants";
@@ -182,24 +185,90 @@ export default function HQCentersPage() {
     }
   }
 
-  async function toggleActive(c: Center) {
+  async function toggleBanCenter(c: Center) {
+    const nextActive = !c.is_active;
+    const actionLabel = nextActive ? "Unban / Activate" : "Ban / Suspend";
+    if (
+      !confirm(
+        `Are you sure you want to ${actionLabel} "${c.center_name}" (${c.center_code})?`
+      )
+    ) {
+      return;
+    }
+
     const supabase = createClient();
     if (!supabase) return;
     const { error } = await supabase
       .from("centers")
-      .update({ is_active: !c.is_active })
+      .update({ is_active: nextActive })
       .eq("id", c.id);
+
     if (error) {
       showToast("error", error.message);
     } else {
+      // Sync status with public branches table as well
+      await supabase
+        .from("branches")
+        .update({ is_active: nextActive })
+        .eq("branch_code", c.center_code);
+
       await logAuditAction(supabase, {
-        action: "TOGGLE_CENTER_STATUS",
+        action: nextActive ? "UNBAN_CENTER" : "BAN_CENTER",
         entity_type: "centers",
         entity_id: c.id,
         center_id: c.id,
-        details: { center_code: c.center_code, is_active: !c.is_active },
+        details: {
+          center_code: c.center_code,
+          center_name: c.center_name,
+          is_active: nextActive,
+        },
       });
-      showToast("success", `Center ${c.center_code} is now ${!c.is_active ? "Active" : "Paused"}.`);
+      showToast(
+        "success",
+        nextActive
+          ? `✅ Center ${c.center_code} unbanned and reactivated.`
+          : `🚫 Center ${c.center_code} has been BANNED / Suspended.`
+      );
+      await loadData();
+    }
+  }
+
+  async function handleDeleteCenter(c: Center) {
+    if (
+      !confirm(
+        `⚠️ PERMANENT DELETE: Delete "${c.center_name}" (${c.center_code})? This cannot be undone!`
+      )
+    ) {
+      return;
+    }
+
+    const supabase = createClient();
+    if (!supabase) return;
+
+    // Unlink profiles assigned to this center first to avoid FK constraint error
+    await supabase
+      .from("profiles")
+      .update({ center_id: null })
+      .eq("center_id", c.id);
+
+    const { error } = await supabase.from("centers").delete().eq("id", c.id);
+    if (error) {
+      showToast("error", `Delete failed: ${error.message}`);
+    } else {
+      // Remove matching branch from public branches table if present
+      await supabase.from("branches").delete().eq("branch_code", c.center_code);
+
+      await logAuditAction(supabase, {
+        action: "DELETE_CENTER",
+        entity_type: "centers",
+        entity_id: c.id,
+        details: {
+          center_code: c.center_code,
+          center_name: c.center_name,
+          district: c.district,
+        },
+      });
+      showToast("success", `🗑️ Center ${c.center_code} permanently deleted & audit logged.`);
       await loadData();
     }
   }
@@ -318,26 +387,55 @@ export default function HQCentersPage() {
                       </span>
                     </td>
                     <td className="py-3.5 px-4">
-                      <button
-                        type="button"
-                        onClick={() => toggleActive(c)}
+                      <span
                         className={`px-3 py-1 rounded-full text-[11px] font-extrabold ${
                           c.is_active
                             ? "bg-emerald-100 text-emerald-800"
-                            : "bg-slate-200 text-slate-600"
+                            : "bg-red-100 text-red-700"
                         }`}
                       >
-                        {c.is_active ? "Active" : "Inactive"}
-                      </button>
+                        {c.is_active ? "Active" : "Banned"}
+                      </span>
                     </td>
                     <td className="py-3.5 px-4">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(c)}
-                        className="px-3 py-1.5 rounded-lg bg-blue-50 text-[#003da5] text-xs font-bold hover:bg-[#003da5] hover:text-white inline-flex items-center gap-1 transition"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" /> Edit
-                      </button>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(c)}
+                          className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-[#003da5] text-xs font-bold hover:bg-[#003da5] hover:text-white inline-flex items-center gap-1 transition"
+                          title="Edit Center"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleBanCenter(c)}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition ${
+                            c.is_active
+                              ? "bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-600 hover:text-white"
+                              : "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-600 hover:text-white"
+                          }`}
+                          title={c.is_active ? "Ban / Suspend Center" : "Unban Center"}
+                        >
+                          {c.is_active ? (
+                            <>
+                              <Ban className="w-3.5 h-3.5" /> Ban
+                            </>
+                          ) : (
+                            <>
+                              <ShieldCheck className="w-3.5 h-3.5" /> Unban
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCenter(c)}
+                          className="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 text-xs font-bold hover:bg-red-600 hover:text-white inline-flex items-center gap-1 transition"
+                          title="Delete Center Permanently"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

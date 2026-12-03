@@ -11,6 +11,7 @@ import {
   AlertCircle,
   X,
   Building2,
+  Trash2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { KERALA_DISTRICTS } from "@/lib/constants";
@@ -187,6 +188,32 @@ export default function HQFranchiseApplicationsPage() {
     }
   }
 
+  async function handleDeleteApplication(app: FranchiseApplication) {
+    if (!confirm(`Delete franchise application from "${app.applicant_name}" permanently?`)) {
+      return;
+    }
+    const supabase = createClient();
+    if (!supabase) return;
+
+    const { error } = await supabase
+      .from("franchise_applications")
+      .delete()
+      .eq("id", app.id);
+
+    if (error) {
+      showToast("error", error.message);
+    } else {
+      await logAuditAction(supabase, {
+        action: "DELETE_FRANCHISE_APPLICATION",
+        entity_type: "franchise_applications",
+        entity_id: app.id,
+        details: { applicant_name: app.applicant_name, phone: app.phone },
+      });
+      showToast("success", `🗑️ Application from ${app.applicant_name} deleted.`);
+      await loadApplications();
+    }
+  }
+
   const filtered = applications.filter(
     (a) => statusFilter === "all" || a.status === statusFilter
   );
@@ -339,26 +366,34 @@ export default function HQFranchiseApplicationsPage() {
                       </span>
                     </td>
                     <td className="py-3.5 px-4">
-                      {app.status === "pending" ? (
-                        <div className="flex flex-wrap gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openApproveModal(app)}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 inline-flex items-center gap-1"
-                          >
-                            <Building2 className="w-3.5 h-3.5" /> Approve
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleReject(app)}
-                            className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-bold hover:bg-red-100 inline-flex items-center gap-1"
-                          >
-                            <XCircle className="w-3.5 h-3.5" /> Reject
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400">Processed</span>
-                      )}
+                      <div className="flex flex-wrap gap-1.5">
+                        {app.status === "pending" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openApproveModal(app)}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 inline-flex items-center gap-1"
+                            >
+                              <Building2 className="w-3.5 h-3.5" /> Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleReject(app)}
+                              className="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold hover:bg-amber-100 inline-flex items-center gap-1"
+                            >
+                              <XCircle className="w-3.5 h-3.5" /> Reject
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteApplication(app)}
+                          className="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 text-xs font-bold hover:bg-red-600 hover:text-white inline-flex items-center gap-1 transition"
+                          title="Delete Application"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
